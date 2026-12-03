@@ -37,17 +37,41 @@ Do not force every topic to contain every section. Avoid repeating the same vend
 
 Do not pursue exhaustive instruction catalogues, every SKU parameter, or undocumented internal structures merely for completeness.
 
-## Diagrams
+## Diagrams and figures
 
-Prefer 2–4 explanatory diagrams per chapter, not decorative images.
+Use a **hybrid approach: official figures for factual reference, original diagrams for explanation and comparison.** Do not choose one method exclusively.
 
-Useful types:
-- Architecture hierarchy: how units and system levels relate.
-- Data path: where operands originate, stage, execute, and return.
-- Execution timeline: overlap, dependencies, waits, and bubbles.
-- Mapping: logical work → software-visible layout → hardware execution resource.
+### Use official figures when
 
-Every diagram should identify its scope and architecture generation, distinguish logical from physical relationships, and mark unknown details as not disclosed. Use 'schematic / not to scale' where appropriate.
+- The figure shows a vendor-published package, die, chiplet, or system topology.
+- Exact block names and vendor-defined boundaries matter.
+- A whitepaper's original figure is the clearest authoritative representation of a specific product generation.
+- Reproducing the structure ourselves would risk changing or oversimplifying the vendor's claim.
+
+Prefer linking to the official PDF/page and citing the exact figure number and page. If an image is embedded or copied into this repository, first check the source's license and reuse terms. Publicly accessible does not automatically mean freely redistributable. Do not remove attribution, crop away qualifications, or imply that a vendor figure is our own work.
+
+### Draw original diagrams when
+
+- Explaining a general concept or causal relationship.
+- Comparing NVIDIA, AMD, and Google in one view.
+- Showing data paths, producer/consumer ownership, synchronization, or execution timelines.
+- Simplifying a complex vendor figure into a teaching model.
+- Showing a logical mapping that is not itself a physical floorplan.
+
+Prefer Mermaid for simple flowcharts and relationships. Use hand-authored SVG for precise architecture, layout, dataflow, or timing diagrams that need explicit geometry. Keep diagram source in the repository so it can be reviewed and revised.
+
+### Rules for every figure
+
+- State the product and architecture generation when the figure is vendor-specific.
+- Mark conceptual drawings as **schematic / not to scale**.
+- Distinguish physical structure, architectural abstraction, and software-visible model.
+- Label arrows as data movement, control, synchronization, or connectivity where ambiguity is possible.
+- Cite the source of factual claims directly in the caption or nearby text.
+- For an adapted figure, write **adapted from** and link the source.
+- Never draw an undisclosed internal structure as if it were confirmed.
+- Avoid decorative stock images when a technical diagram is needed.
+
+Prefer 2–4 explanatory diagrams per chapter, not decorative images. Useful types include architecture hierarchy, data path, execution timeline, and logical-to-physical mapping.
 
 ## Pseudocode and real code
 
