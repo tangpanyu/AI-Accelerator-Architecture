@@ -23,6 +23,10 @@ AI workload 不是单一类型的计算。不同算子对计算资源的需求�
 
 这三类是按照工作形态划分的概念，不代表每颗芯片都存在三个完全独立的物理单元。
 
+![Scalar、Vector 与 Matrix 三种计算形态](../diagrams/compute/01-compute-forms.svg)
+
+<small>图 1-1：三类计算形态的概念划分。它们不代表每颗芯片都存在三个完全独立的物理单元。</small>
+
 ### Scalar：处理控制和单值操作
 
 典型工作包括 Loop Condition、Branch、Pointer Arithmetic、Address Calculation，以及一些每个执行组共享的控制操作。
@@ -57,6 +61,10 @@ SIMD、SIMT、Wavefront 和 Systolic Array 经常一起出现，但它们不是�
 | SIMT | 程序员写 Thread，硬件把 Thread 组织成执行组 | 以 Thread 为编程抽象，同时需要考虑组内分支和执行效率 |
 | Wavefront | 一组 Work-item 在向量执行资源上协同执行 | Lane Mask、Scalar/Vector 指令和寄存器分配共同影响执行 |
 | Systolic Array | 数据在规则的 Processing Element 阵列中流动 | 通过阵列内的数据复用完成高吞吐矩阵计算 |
+
+![NVIDIA Warp、AMD Wavefront 与 Google TPU MXU 的执行组织对比](../diagrams/compute/02-execution-organizations.svg)
+
+<small>图 1-2：三种架构的代表性组织方式。Warp/Wavefront 是执行组，MXU 是矩阵计算单元；这不是同一层级的对象对照。</small>
 
 ### 3.1 NVIDIA：SIMT 与 Warp
 
@@ -99,19 +107,9 @@ MXU 阵列规模随 TPU 代际变化，因此不应把某一代的阵列尺寸�
 
 在 Systolic Array 中，数据沿着阵列的规则路径流动，Processing Element 在接收输入的同时执行乘加，并将部分结果传递给后续计算单元。
 
-```text
-       B values flow down
-          ↓   ↓   ↓
-       +----+----+----+
-A ---> | PE | PE | PE |
-       +----+----+----+
-A ---> | PE | PE | PE |
-       +----+----+----+
-A ---> | PE | PE | PE |
-       +----+----+----+
-          ↓   ↓   ↓
-       partial sums / outputs
-```
+![Systolic Array 中 A、B 操作数流动与 PE 累加](../diagrams/compute/03-systolic-array-dataflow.svg)
+
+<small>图 1-3：通用 Systolic Array 数据流示意，不代表某一代 TPU 的精确物理布局或周期级时序。</small>
 
 这类组织的关键是让数据在阵列内部被重复使用，减少反复从外部存储读取操作数的需求。代价是计算形状、数据到达顺序和阵列利用率需要被仔细管理；阵列启动、稳态和排空阶段也会影响小任务的效率。
 
