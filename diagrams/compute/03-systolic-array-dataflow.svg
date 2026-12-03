@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900">
+<defs>
+<marker id="blue" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0L0 6L9 3Z" fill="#2563eb"/></marker>
+<marker id="green" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0L0 6L9 3Z" fill="#059669"/></marker>
+<marker id="purple" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0L0 6L9 3Z" fill="#7c3aed"/></marker>
+<style>
+.t{font:700 30px Arial,sans-serif;fill:#0f172a}.sub{font:16px Arial,sans-serif;fill:#475569}.h{font:700 19px Arial,sans-serif;fill:#0f172a}.b{font:600 16px Arial,sans-serif;fill:#334155}.s{font:14px Arial,sans-serif;fill:#64748b}.pe{fill:#f5f3ff;stroke:#8b5cf6;stroke-width:2}
+</style></defs>
+<rect width="1440" height="900" fill="#f8fafc"/>
+<text x="64" y="64" class="t">Systolic array: operands move through the compute fabric</text>
+<text x="64" y="96" class="sub">Conceptual 3 × 3 matrix-multiply dataflow. Each Processing Element (PE) performs a multiply-accumulate (MAC).</text>
+<rect x="64" y="132" width="1312" height="590" rx="18" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+<text x="120" y="180" class="h" fill="#2563eb">A operands enter from the left →</text>
+<text x="770" y="180" class="h" fill="#059669">B operands enter from the top ↓</text>
+<g>
+<rect x="300" y="270" width="160" height="96" rx="14" class="pe"/><text x="380" y="300" text-anchor="middle" class="h">PE11</text><text x="380" y="327" text-anchor="middle" class="b">acc += A1 × B1</text><text x="380" y="349" text-anchor="middle" class="s">local accumulator</text><rect x="520" y="270" width="160" height="96" rx="14" class="pe"/><text x="600" y="300" text-anchor="middle" class="h">PE12</text><text x="600" y="327" text-anchor="middle" class="b">acc += A1 × B2</text><text x="600" y="349" text-anchor="middle" class="s">local accumulator</text><rect x="740" y="270" width="160" height="96" rx="14" class="pe"/><text x="820" y="300" text-anchor="middle" class="h">PE13</text><text x="820" y="327" text-anchor="middle" class="b">acc += A1 × B3</text><text x="820" y="349" text-anchor="middle" class="s">local accumulator</text><rect x="300" y="415" width="160" height="96" rx="14" class="pe"/><text x="380" y="445" text-anchor="middle" class="h">PE21</text><text x="380" y="472" text-anchor="middle" class="b">acc += A2 × B1</text><text x="380" y="494" text-anchor="middle" class="s">local accumulator</text><rect x="520" y="415" width="160" height="96" rx="14" class="pe"/><text x="600" y="445" text-anchor="middle" class="h">PE22</text><text x="600" y="472" text-anchor="middle" class="b">acc += A2 × B2</text><text x="600" y="494" text-anchor="middle" class="s">local accumulator</text><rect x="740" y="415" width="160" height="96" rx="14" class="pe"/><text x="820" y="445" text-anchor="middle" class="h">PE23</text><text x="820" y="472" text-anchor="middle" class="b">acc += A2 × B3</text><text x="820" y="494" text-anchor="middle" class="s">local accumulator</text><rect x="300" y="560" width="160" height="96" rx="14" class="pe"/><text x="380" y="590" text-anchor="middle" class="h">PE31</text><text x="380" y="617" text-anchor="middle" class="b">acc += A3 × B1</text><text x="380" y="639" text-anchor="middle" class="s">local accumulator</text><rect x="520" y="560" width="160" height="96" rx="14" class="pe"/><text x="600" y="590" text-anchor="middle" class="h">PE32</text><text x="600" y="617" text-anchor="middle" class="b">acc += A3 × B2</text><text x="600" y="639" text-anchor="middle" class="s">local accumulator</text><rect x="740" y="560" width="160" height="96" rx="14" class="pe"/><text x="820" y="590" text-anchor="middle" class="h">PE33</text><text x="820" y="617" text-anchor="middle" class="b">acc += A3 × B3</text><text x="820" y="639" text-anchor="middle" class="s">local accumulator</text>
+</g>
+<g stroke="#2563eb" stroke-width="4" fill="none" marker-end="url(#blue)">
+<path d="M150 318H290 M460 318H510 M680 318H730 M150 463H290 M460 463H510 M680 463H730 M150 608H290 M460 608H510 M680 608H730"/>
+</g>
+<g stroke="#059669" stroke-width="4" fill="none" marker-end="url(#green)">
+<path d="M380 210V260 M380 366V405 M380 511V550 M600 210V260 M600 366V405 M600 511V550 M820 210V260 M820 366V405 M820 511V550"/>
+</g>
+<g class="b" fill="#2563eb"><text x="105" y="324">A₁</text><text x="105" y="469">A₂</text><text x="105" y="614">A₃</text></g>
+<g class="b" fill="#059669"><text x="366" y="205">B₁</text><text x="586" y="205">B₂</text><text x="806" y="205">B₃</text></g>
+<path d="M940 318H1005M940 463H1005M940 608H1005" stroke="#7c3aed" stroke-width="3" fill="none" marker-end="url(#purple)"/>
+<text x="1030" y="265" class="h">Output tile C</text>
+<g fill="#ede9fe" stroke="#a78bfa" stroke-width="1.5">
+<rect x="1030" y="290" width="62" height="62" rx="7"/><rect x="1102" y="290" width="62" height="62" rx="7"/><rect x="1174" y="290" width="62" height="62" rx="7"/><rect x="1030" y="362" width="62" height="62" rx="7"/><rect x="1102" y="362" width="62" height="62" rx="7"/><rect x="1174" y="362" width="62" height="62" rx="7"/><rect x="1030" y="434" width="62" height="62" rx="7"/><rect x="1102" y="434" width="62" height="62" rx="7"/><rect x="1174" y="434" width="62" height="62" rx="7"/>
+</g>
+<g class="b" text-anchor="middle"><text x="1061" y="328">C₁₁</text><text x="1133" y="328">C₁₂</text><text x="1205" y="328">C₁₃</text><text x="1061" y="400">C₂₁</text><text x="1133" y="400">C₂₂</text><text x="1205" y="400">C₂₃</text><text x="1061" y="472">C₃₁</text><text x="1133" y="472">C₃₂</text><text x="1205" y="472">C₃₃</text></g>
+<text x="1030" y="535" class="s">Each PE accumulates one output element</text>
+<text x="1030" y="558" class="s">across the reduction dimension K.</text>
+<rect x="90" y="760" width="390" height="88" rx="12" fill="#eff6ff" stroke="#93c5fd"/>
+<text x="115" y="795" class="h">1. Spatial movement</text><text x="115" y="823" class="s">A moves horizontally; B moves vertically.</text>
+<rect x="525" y="760" width="390" height="88" rx="12" fill="#ecfdf5" stroke="#6ee7b7"/>
+<text x="550" y="795" class="h">2. Local reuse</text><text x="550" y="823" class="s">Operands are reused as they pass through PEs.</text>
+<rect x="960" y="760" width="390" height="88" rx="12" fill="#f5f3ff" stroke="#c4b5fd"/>
+<text x="985" y="795" class="h">3. Accumulation</text><text x="985" y="823" class="s">Each PE accumulates partial products for C.</text>
+<text x="720" y="882" text-anchor="middle" class="s">Schematic only: exact operand skew, forwarding, timing, and accumulator placement depend on the specific systolic-array design.</text>
+</svg>
