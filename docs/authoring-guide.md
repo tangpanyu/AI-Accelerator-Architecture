@@ -37,41 +37,45 @@ Do not force every topic to contain every section. Avoid repeating the same vend
 
 Do not pursue exhaustive instruction catalogues, every SKU parameter, or undocumented internal structures merely for completeness.
 
-## Diagrams and figures
+## Figures: source-first, redraw only when needed
 
-Use a **hybrid approach: official figures for factual reference, original diagrams for explanation and comparison.** Do not choose one method exclusively.
+**Use an existing original technical figure whenever a suitable one exists.** Do not redraw a vendor's published architecture merely to make the document visually consistent.
 
-### Use official figures when
+### Figure priority
 
-- The figure shows a vendor-published package, die, chiplet, or system topology.
-- Exact block names and vendor-defined boundaries matter.
-- A whitepaper's original figure is the clearest authoritative representation of a specific product generation.
-- Reproducing the structure ourselves would risk changing or oversimplifying the vendor's claim.
+1. **Official vendor figure:** preferred for actual hardware organization, package/die structure, block diagrams, memory hierarchy, and vendor-defined execution paths.
+2. **Original research-paper figure:** preferred for published architectural proposals, dataflow, timing, and measured experimental setups.
+3. **Original figure plus explanation:** if the source figure is dense, retain it and add a short annotated explanation or a separate simplified view. Do not silently replace the original.
+4. **Newly drawn figure:** use only when no suitable original exists, or when the teaching task genuinely requires reorganizing information—for example, a cross-vendor comparison that no source presents in a common view.
 
-Prefer linking to the official PDF/page and citing the exact figure number and page. If an image is embedded or copied into this repository, first check the source's license and reuse terms. Publicly accessible does not automatically mean freely redistributable. Do not remove attribution, crop away qualifications, or imply that a vendor figure is our own work.
+### How to use source figures
 
-### Draw original diagrams when
+- Link to the original PDF/page and identify the figure number, page, source, and architecture generation.
+- If embedding or copying an image into this repository, check the license and reuse terms first. Publicly accessible does not automatically mean freely redistributable.
+- Preserve attribution and qualifications. Do not crop away caveats or make a source figure appear to be our own.
+- For adapted figures, write **Adapted from** and link the original.
+- If the source is an old architecture generation, state that scope explicitly. A historical figure can explain a concept, but must not be presented as the current implementation.
 
-- Explaining a general concept or causal relationship.
-- Comparing NVIDIA, AMD, and Google in one view.
-- Showing data paths, producer/consumer ownership, synchronization, or execution timelines.
-- Simplifying a complex vendor figure into a teaching model.
-- Showing a logical mapping that is not itself a physical floorplan.
+### When drawing is justified
 
-Prefer Mermaid for simple flowcharts and relationships. Use hand-authored SVG for precise architecture, layout, dataflow, or timing diagrams that need explicit geometry. Keep diagram source in the repository so it can be reviewed and revised.
+- No suitable source figure exists.
+- Several source figures must be reorganized into a genuinely comparable view.
+- A dataflow or execution timeline must be reconstructed to explain relationships that the original material leaves implicit.
+- The original is too dense for the immediate teaching purpose, and the original is still retained or linked alongside the simplified view.
+
+For original diagrams, prefer clear technical styling over decorative infographic styling. Use Mermaid for simple relationships and SVG only when precise geometry, layout, or timing is necessary. Keep editable diagram source in the repository.
 
 ### Rules for every figure
 
-- State the product and architecture generation when the figure is vendor-specific.
+- State the product and architecture generation when vendor-specific.
 - Mark conceptual drawings as **schematic / not to scale**.
 - Distinguish physical structure, architectural abstraction, and software-visible model.
 - Label arrows as data movement, control, synchronization, or connectivity where ambiguity is possible.
-- Cite the source of factual claims directly in the caption or nearby text.
-- For an adapted figure, write **adapted from** and link the source.
+- Cite factual claims in the caption or nearby text.
 - Never draw an undisclosed internal structure as if it were confirmed.
 - Avoid decorative stock images when a technical diagram is needed.
 
-Prefer 2–4 explanatory diagrams per chapter, not decorative images. Useful types include architecture hierarchy, data path, execution timeline, and logical-to-physical mapping.
+There is no mandatory image count. Use only figures that materially improve understanding; a chapter with one strong original figure is better than one padded with several unnecessary drawings.
 
 ## Pseudocode and real code
 
@@ -112,7 +116,7 @@ Do not manufacture symmetry. If one vendor does not expose an equivalent public 
 
 - Explain the mechanism before listing terminology.
 - Define a term when it first becomes necessary.
-- Prefer one clear diagram and one concrete example over several dense tables.
+- Prefer one clear original source figure and one concrete example over several decorative diagrams.
 - Use tables for comparisons, not as a substitute for explanation.
 - Keep the main text focused; move specialist details to linked references.
 - End with: design pressure → mechanism → software consequence → trade-off.
