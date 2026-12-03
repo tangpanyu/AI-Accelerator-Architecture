@@ -38,14 +38,14 @@ The material is organized by architectural problem, not by vendor.
 
 | Chapter | Core question |
 |---|---|
-| 01. Compute architecture | How does the machine turn parallel work into sustained compute throughput? |
-| 02. Memory architecture | Where does data live, how is it accessed, and how is it reused? |
+| [01. Compute architecture](chapters/01-compute-architecture.md) | How does the machine turn parallel work into sustained compute throughput? |
+| [02. Memory architecture](chapters/02-memory-architecture.md) | Where does data live, how is it accessed, and how is it reused? |
 | 03. Data movement and coordination | How does data reach compute units without exposing avoidable bubbles? |
 | 04. Interconnect and scaling | How are compute, memory, dies, and devices connected as the system grows? |
 | 05. Software interface and execution stack | How does software express hardware capabilities and turn programs into device work? |
 | 06. Workload and hardware–software co-design | Why do different workloads favor different architectural choices? |
 
-See [the study map](docs/00-overview.md), [the roadmap](docs/roadmap.md), and [the common architecture model](docs/architecture-model.md).
+See the [study map](docs/00-overview.md), [roadmap](docs/roadmap.md), and [common architecture model](docs/architecture-model.md).
 
 ## How the three vendors are used
 
@@ -61,8 +61,6 @@ They are not equivalent machines. Each chapter starts with the common design pro
 - The **main teaching text is written in Chinese**, with canonical English technical terms retained. It is explanatory writing, not a literal translation.
 - Short English technical briefs live in `docs/technical-briefs/`. They preserve the argument structure and make it easier to cross-check technical meaning.
 - Official specifications, papers, and source links remain in their original language.
-
-This workflow is intended to preserve technical precision without making the main material unnecessarily difficult to read.
 
 ## Documents and code have different jobs
 
@@ -87,4 +85,4 @@ A simulation is not a silicon measurement. A logical diagram is not a floorplan.
 
 ## Status
 
-The six-chapter structure is established. Chapter 01 is being written using an English technical argument map and a Chinese teaching text.
+The six-chapter structure is established. Chapter 01 (Compute Architecture) and Chapter 02 (Memory Architecture) are drafted. Remaining chapters will be developed in sequence.
