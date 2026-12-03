@@ -48,6 +48,20 @@ Do not pursue exhaustive instruction catalogues, every SKU parameter, or undocum
 3. **Original figure plus explanation:** if the source figure is dense, retain it and add a short annotated explanation or a separate simplified view. Do not silently replace the original.
 4. **Newly drawn figure:** use only when no suitable original exists, or when the teaching task genuinely requires reorganizing information—for example, a cross-vendor comparison that no source presents in a common view.
 
+### When an original figure is too dense
+
+Do not force the reader to decode a full-page vendor diagram when only one mechanism matters.
+
+Use a two-part presentation:
+
+1. **Keep the original figure available** as the authoritative context: link to it, identify its figure number/page, and state the product generation.
+2. **Create a focused teaching subfigure** that isolates the relevant path, units, or relationship. Redraw only the portion needed to explain the current point; simplify labels and remove unrelated blocks, but preserve the causal relationships and direction of data/control flow.
+3. **Label the subfigure honestly**, for example: "Simplified teaching view based on [source, figure/page]; not a physical floorplan." If the simplified drawing reorganizes multiple source figures, say so.
+4. **Explain what was omitted** when the omission could change interpretation. Do not imply that the subfigure is a complete chip diagram or an exact physical implementation.
+5. **Keep source and interpretation separate**: the original figure establishes what the vendor published; our subfigure explains the specific concept being taught.
+
+A simplified subfigure is often better than shrinking a dense original until its labels are unreadable. It should clarify the source, not replace or contradict it.
+
 ### How to use source figures
 
 - Link to the original PDF/page and identify the figure number, page, source, and architecture generation.
