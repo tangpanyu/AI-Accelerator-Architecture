@@ -1,48 +1,48 @@
-# Authoring and Evidence Guide
+# Authoring Guide
 
 ## Purpose
 
-Documents should teach hardware mechanisms and software consequences. They should not become vendor glossaries or long collections of copied specifications.
+Write a compact teaching text that explains why an accelerator is designed in a particular way and how software uses that design. Do not turn the repository into a vendor glossary, parameter catalogue, or collection of copied specifications.
 
-## Standard chapter structure
+## Default structure for a topic
 
-Each chapter answers one central question and uses only the sections needed:
+Use only the sections needed to answer the topic's central question:
 
-1. **Question and motivation** — what problem are we trying to understand?
-2. **Mental model** — one concise overview diagram and a short explanation.
-3. **Mechanism** — resources, data paths, execution order, synchronization, and constraints.
-4. **Vendor implementations** — NVIDIA, AMD, and Google where public evidence supports comparison.
-5. **Software contract** — what ISA/API/compiler/runtime exposes or controls.
-6. **Workload consequence** — what changes for GEMM, FFN, Attention, MoE, or another workload?
-7. **Trade-offs and limits** — what improves, what becomes more expensive, and what remains unknown?
-8. **Recap** — a compact summary and a few self-check questions.
+1. **Design pressure:** what problem or bottleneck motivates this mechanism?
+2. **Mental model:** one clear diagram and a short explanation.
+3. **Mechanism:** what resources exist, how data/control flows, and what constraints apply?
+4. **Vendor comparison:** how NVIDIA, AMD, and Google address the same problem, where comparison is meaningful.
+5. **Software consequence:** what the programmer, ISA, compiler, or runtime sees.
+6. **Trade-off:** what improves, what becomes more expensive, and what remains unknown.
+7. **Recap:** a short causal summary and a few self-check questions.
 
-Do not force every chapter to use all eight sections. Avoid repeating the same vendor overview in every chapter.
+Do not force every topic to contain every section. Avoid repeating the same vendor introduction in every chapter.
 
-## Three levels of explanation
+## Three levels of depth
 
-- **Physical implementation:** dies, units, SRAM macros, links, controllers, and physical organization — only when public evidence supports it.
-- **Architectural / execution model:** resources, pipelines, address spaces, synchronization, and observable behavior.
-- **Software abstraction:** ISA, compiler IR, programming API, runtime, and profiler view.
+- **Core principle:** include in the main text when it explains a recurring design problem.
+- **Representative mechanism:** explain enough detail to understand one or two important implementations.
+- **Microarchitectural detail:** place in a reference note or appendix unless it changes the main design conclusion.
 
-A software-visible abstraction is not automatically a physical structure. A logical mesh is not a wiring diagram. A block shape is not necessarily a native instruction shape.
+Do not pursue exhaustive instruction catalogues, every SKU parameter, or undocumented internal structures merely for completeness.
 
 ## Diagrams
 
-Prefer a few diagrams that explain relationships over decorative illustrations.
+Prefer 2–4 explanatory diagrams per chapter, not decorative images.
 
-- System hierarchy: die → package → host → node → slice/pod.
-- Compute structure: execution units, schedulers, register files, and issue paths.
-- Memory hierarchy: storage spaces, cache levels, controllers, and external memory.
-- Dataflow: where operands originate, stage, execute, and return.
-- Timing: producer/consumer overlap, pipeline stages, waits, and bubbles.
-- Mapping: logical tile → physical layout → native execution operation.
+Useful types:
+- Architecture hierarchy: how units and system levels relate.
+- Data path: where operands originate, stage, execute, and return.
+- Execution timeline: overlap, dependencies, waits, and bubbles.
+- Mapping: logical work → software-visible layout → hardware execution resource.
 
-Every diagram should label its scope and architecture generation, distinguish logical from physical relationships, and mark unknown details as not disclosed. Use schematic / not to scale where appropriate.
+Every diagram should identify its scope and architecture generation, distinguish logical from physical relationships, and mark unknown details as not disclosed. Use 'schematic / not to scale' where appropriate.
 
-## Pseudocode and code
+## Pseudocode and real code
 
-Documents may use pseudocode to explain ordering, dependencies, ownership, and synchronization. Pseudocode must not pretend to be compilable code.
+Pseudocode is the default in explanatory documents. It should expose ordering, dependencies, ownership, and synchronization without pretending to compile.
+
+Example:
 
 ```text
 for each tile:
@@ -52,41 +52,43 @@ for each tile:
     signal_buffer_reusable(current)
 ```
 
-Real code belongs in labs when it can verify a claim or demonstrate observable behavior. Not every topic needs a runnable experiment.
+Real code is optional and belongs in `labs/` only when it verifies a meaningful claim or demonstrates an observable behavior. Not every chapter or topic needs code. Link to mature upstream examples rather than duplicating them.
 
-A lab should identify target hardware and generation, driver/compiler/toolkit versions, build and run commands, expected observations, relevant IR/ISA/profiler metrics, and what the result does and does not prove.
+When a lab is justified, record target hardware/generation, driver/compiler/toolkit versions, build/run steps, relevant IR/ISA or profiler output, and what the result does and does not prove.
 
-## Evidence labels
+## Evidence discipline
+
+Distinguish evidence explicitly:
 
 | Label | Meaning |
 |---|---|
-| SPEC | Vendor specification or official architecture documentation |
+| SPEC | Official vendor documentation or architecture specification |
 | PAPER | Peer-reviewed paper or technical report |
 | SOURCE | Behavior visible in public source code |
-| MEASURED | Directly measured on identified hardware/software |
-| MODEL | Simulated or analytically estimated result |
+| MEASURED | Direct measurement on identified hardware/software |
+| MODEL | Simulation or analytical estimate |
 | INFERRED | Reasoned interpretation, not directly disclosed |
 | NOT DISCLOSED | Public evidence does not establish the detail |
 
-When sources disagree, record date, product generation, and exact scope. Never merge per-core, per-chip, per-package, per-board, and per-pod numbers.
+Record architecture generation, date, and scope for numerical claims. Do not mix per-core, per-chip, per-package, per-board, and per-pod values.
 
 ## Cross-vendor comparison
 
-For each shared concept:
-1. State the common problem.
-2. Explain the underlying principle without vendor terminology.
-3. Describe each vendor's actual mechanism.
-4. State what is comparable and what is not.
-5. Explain why the design choices differ.
-6. Connect the difference to compiler/programming model and workload behavior.
+For each shared design problem:
+1. Explain the common problem without vendor terminology.
+2. Describe the real mechanism used by each vendor where evidence exists.
+3. State what is comparable and what is not.
+4. Explain the design trade-off.
+5. Connect the mechanism to the software interface and workload consequence.
 
-Do not create false symmetry. If a vendor does not expose an equivalent public mechanism, say so.
+Do not manufacture symmetry. If one vendor does not expose an equivalent public mechanism, say so.
 
-## Writing style
+## Writing style and size control
 
-- Explain the mechanism before introducing a large list of terms.
+- Explain the mechanism before listing terminology.
 - Define a term when it first becomes necessary.
-- Use concrete data paths and small examples.
-- Prefer one clear diagram over several dense tables.
-- Keep tables for comparison, not as a substitute for explanation.
-- End with a causal summary: design pressure → mechanism → software consequence → performance trade-off.
+- Prefer one clear diagram and one concrete example over several dense tables.
+- Use tables for comparisons, not as a substitute for explanation.
+- Keep the main text focused; move specialist details to linked references.
+- End with: design pressure → mechanism → software consequence → trade-off.
+- A chapter is complete when its central question is answered, not when every related fact has been collected.

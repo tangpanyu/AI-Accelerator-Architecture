@@ -1,146 +1,153 @@
-# Study Roadmap
+# Six-Chapter Roadmap
 
-This roadmap defines the conceptual structure. It is organized by architectural problem; vendor-specific mechanisms appear inside the relevant topic.
+The six chapters follow the main design pressures of an AI accelerator. They are not six independent vendor courses. Each chapter starts with a shared problem, explains the underlying mechanism, compares NVIDIA/AMD/Google implementations where appropriate, and ends with the design trade-offs.
 
-## 01. Accelerator systems and design objectives
+## 01. Compute architecture — how to increase useful compute throughput
 
-**Question:** What is the accelerator optimizing, and at what system level?
+**Central question:** How does the machine turn parallel work into sustained computation?
 
-- Workload characteristics: dense, sparse, regular, irregular, compute-heavy, memory-heavy, communication-heavy.
-- Latency, throughput, goodput, utilization, efficiency.
-- FLOPS, operations per byte, bandwidth, capacity, energy, area, cost.
-- Accelerator, die, chiplet, package, board, host, node, slice, pod, cluster.
-- Scale-up vs scale-out; local vs remote resources.
-- Training, prefill, decode, recommendation, embedding, MoE.
-
-Compare NVIDIA GPU platforms and NVLink systems, AMD Instinct package/XCD/IOD and Infinity Fabric systems, and Google TPU chip/package/VM/slice/Pod organization.
-
-## 02. Compute architecture and execution models
-
-**Question:** How does the machine execute scalar, vector, and matrix work?
-
+Core topics:
 - Scalar, vector, and matrix execution resources.
-- SIMT, SIMD/wavefront, systolic arrays.
-- SM, CU, TensorCore, MXU and specialized engines.
-- Warp/wave organization, scheduling, issue, dispatch, dependency tracking.
-- Register files, occupancy, ILP, TLP, latency hiding.
-- Matrix instructions, accumulator paths, precision and conversion.
-- Fixed-function engines vs programmable execution.
+- SIMT, SIMD/wavefront, and systolic-array execution models.
+- SM, CU, TensorCore, MXU, and specialized engines.
+- Warp/wave organization, scheduling, issue, dispatch, and dependency tracking.
+- Register files, accumulators, occupancy, ILP, TLP, and latency hiding.
+- Matrix instructions, operand organization, precision, and accumulation.
 
-Compare NVIDIA SM, warp schedulers and Tensor Cores; AMD CU/Wavefront, VALU/SALU and MFMA/WMMA; Google TensorCore, MXU, VPU, Scalar Unit and specialized engines.
+Vendor comparison:
+- NVIDIA: SM, warp schedulers, CUDA cores, Tensor Cores, warp groups.
+- AMD: CU, Wavefront, VALU/SALU, MFMA/WMMA and matrix-core organization.
+- Google: TPU TensorCore as a compute subsystem, MXU, VPU, Scalar Unit, and specialized units.
 
-## 03. Memory hierarchy and data locality
+Do not turn this chapter into a complete instruction-latency catalogue. Exact instruction timings and obscure pipeline details belong in focused references unless they explain a general design choice.
 
-**Question:** Where does data reside, how is it addressed, and how is it reused?
+## 02. Memory architecture — how to increase effective capacity and data access efficiency
 
+**Central question:** Where does data live, how is it accessed, and how is it reused?
+
+Core topics:
 - Register files and operand storage.
-- Software-managed SRAM vs hardware-managed caches.
-- L1, L2, cache slices, memory partitions/controllers.
-- LDS, shared memory, VMEM, SMEM.
-- HBM, GDDR and host memory.
-- Cache line, sector, request, bank, burst, row, channel.
-- Address mapping, locality, coalescing, conflicts, partition balance.
+- SRAM, scratchpad, and hardware-managed cache.
+- L1/L2, cache slices, memory partitions, and controllers.
+- Shared Memory, LDS, VMEM/SMEM, HBM, GDDR, and host memory.
+- Cache line, sector, request, bank, burst, row, and channel.
+- Locality, coalescing, bank conflicts, address mapping, and partition balance.
 - Capacity vs bandwidth vs latency; working sets and reuse.
 
-Compare NVIDIA register/shared/L1/L2/HBM, AMD VGPR/SGPR/LDS/cache/HBM, and TPU VREG/SREG/VMEM/SMEM/HBM. Keep software-visible spaces distinct from unpublished physical bank mappings.
+Vendor comparison:
+- NVIDIA: register/shared/L1/L2/HBM organization.
+- AMD: VGPR/SGPR/LDS/cache/HBM organization.
+- Google: VREG/SREG, VMEM/SMEM, and HBM memory-space model.
 
-## 04. Data movement and asynchronous execution
+Keep architectural storage spaces distinct from unpublished physical bank mappings. Explain why a memory hierarchy exists before listing capacities.
 
-**Question:** How does data arrive at the compute unit while useful work continues?
+## 03. Data movement and coordination — how to keep compute supplied
 
-- Load/store paths and copy engines.
-- DMA and bulk tensor movement.
-- TMA, asynchronous copy, LDS movement, TPU DMA/VMEM staging.
-- Producer/consumer pipelines.
-- Barriers, fences, async proxies, completion semantics.
-- Double buffering and multi-stage pipelines.
-- Multicast, distributed shared memory, remote copy.
-- Address generation and descriptor-based movement.
+**Central question:** How does data reach compute units while useful work continues?
 
-Compare NVIDIA TMA/cp.async/mbarrier, AMD global-to-LDS and generation-specific asynchronous mechanisms, and TPU HBM-to-VMEM DMA/Pallas pipelining. Compare semantics, not just API names.
+Core topics:
+- Load/store paths, copy engines, and DMA.
+- Descriptor-based tensor movement, including TMA.
+- Global-to-shared/LDS movement and TPU HBM-to-VMEM staging.
+- Asynchronous execution and completion semantics.
+- Barriers, fences, memory visibility, and producer/consumer ownership.
+- Double buffering, multi-stage pipelines, and overlap.
+- Multicast and distributed shared-memory movement where supported.
 
-## 05. On-chip fabric and multi-chip systems
+Vendor comparison:
+- NVIDIA: TMA, cp.async, mbarrier, cluster-level movement.
+- AMD: global-to-LDS paths and generation-specific asynchronous mechanisms.
+- Google: DMA, VMEM staging, and Pallas/Mosaic pipeline abstractions.
 
-**Question:** How are compute units, memory partitions, dies, and devices connected?
+Compare responsibilities and semantics, not just similarly named APIs. A DMA engine, a load instruction, and a compiler-managed pipeline are different levels of abstraction.
 
-- Crossbar, NoC, on-chip fabric and routing.
+## 04. Interconnect and scaling — how to connect more resources
+
+**Central question:** How are compute units, memory partitions, dies, and devices connected as the system grows?
+
+Core topics:
+- Crossbar, NoC, on-chip fabric, routing, and contention.
 - Compute-to-cache and compute-to-memory paths.
-- Die-to-die links and chiplet organization.
-- HBM placement and attachment.
-- PCIe, CXL, NVLink/NVSwitch, Infinity Fabric, ICI, OCS, DCN.
-- Topology, hop count, bisection bandwidth, contention.
-- Collectives, all-reduce, all-gather, all-to-all.
-- Scale-up and scale-out boundaries.
+- Die-to-die links, chiplets, package organization, and HBM attachment.
+- PCIe/CXL, NVLink/NVSwitch, Infinity Fabric, ICI, OCS, and DCN.
+- Topology, hop count, bisection bandwidth, and locality.
+- All-reduce, all-gather, all-to-all, and topology-aware collectives.
+- Scale-up vs scale-out boundaries.
 
-Compare NVIDIA GPU internal fabric/NVLink/NVSwitch, AMD XCD/IOD/Infinity Fabric, and Google D2D/ICI/torus/OCS/Boardfly. Distinguish logical device meshes from physical networks.
+Vendor comparison:
+- NVIDIA: GPU-local fabric, NVLink, NVSwitch, and scale-out boundary.
+- AMD: XCD/IOD, Infinity Fabric, and system-level links.
+- Google: D2D, ICI, torus/OCS/Boardfly, and DCN.
 
-## 06. ISA and hardware programming models
+Distinguish logical device meshes from physical networks, and link bandwidth from achieved collective bandwidth.
 
-**Question:** What operations and synchronization semantics does hardware expose?
+## 05. Software interface and execution stack — how software uses the hardware
 
-- ISA vs virtual ISA vs high-level programming model.
-- Instruction semantics, operand layout, data types and precision.
-- Matrix, vector, memory, synchronization and control instructions.
+**Central question:** How does software express hardware capabilities and turn programs into executable device work?
+
+Core topics:
+- Programming model, API, ISA, and virtual ISA.
 - PTX vs SASS; AMDGPU ISA; public TPU programming abstractions.
-- Memory ordering, barriers, async completion and visibility.
-- Descriptors, layouts and compiler-visible constraints.
+- Layout, tiling, vectorization, fusion, and memory planning.
+- IR lowering, instruction selection, register allocation, scheduling, and code generation.
+- Executable loading, runtime queues, dispatch, synchronization, and memory management.
+- Driver responsibilities and observability through profilers/debuggers.
 
-Compare NVIDIA PTX/SASS and CUDA, AMD CDNA ISA/LLVM intrinsics and HIP, and Google Pallas/Mosaic with publicly documented TPU execution abstractions. Do not imply a public TPU assembly interface equivalent to PTX where none is documented.
+Vendor comparison:
+- NVIDIA: CUDA, PTX/SASS, compiler toolchain, Runtime/Driver.
+- AMD: HIP, Clang/LLVM AMDGPU, ROCr/HSA/KFD.
+- Google: JAX, StableHLO/HLO, XLA/Shardy, Pallas/Mosaic, PJRT and TPU runtime boundaries.
 
-## 07. Compiler, runtime and driver
+Go deep only where source code or public interfaces make the boundary inspectable. Do not imply that proprietary compiler backends or TPU machine-level interfaces are fully public.
 
-**Question:** How does a program become executable work on the device?
+## 06. Workload and hardware–software co-design — how the pieces interact
 
-- Framework graph and tensor IR.
-- HLO/StableHLO, MLIR, LLVM IR and vendor-specific IR boundaries.
-- Tiling, layout assignment, fusion, vectorization and memory planning.
-- Instruction selection, scheduling, register allocation and code generation.
-- Linking, code objects and executable loading.
-- Runtime queues, command submission, dispatch and synchronization.
-- Memory allocation, mapping, page tables and device management.
-- Profiler/debugger interfaces and observability.
+**Central question:** Given a real workload, which architectural and software choices determine system performance?
 
-Compare CUDA compiler/toolchain and CUDA Runtime/Driver; Clang/LLVM AMDGPU, HIP, ROCr/HSA/KFD; and JAX/XLA/Shardy/Mosaic/PJRT plus TPU runtime boundaries.
+Use three anchor workloads:
 
-## 08. Workloads and hardware–software co-design
+### GEMM / FFN
+- Compute throughput and matrix-engine utilization.
+- Operand delivery, tiling, data reuse, and pipeline overlap.
+- Precision, accumulation, and fusion.
 
-**Question:** Given a real workload, which hardware and software choices determine its performance?
+### Attention
+- Matrix compute mixed with reductions and elementwise operations.
+- KV-cache capacity, bandwidth, locality, and data movement.
+- Why arithmetic peak alone does not predict decode performance.
 
-Workload families:
-- GEMM and batched GEMM.
-- FFN and fused MLP.
-- Attention and KV-cache access.
-- Embedding and sparse/irregular access.
-- MoE dispatch, expert GEMM and communication.
-- Training vs prefill vs decode.
+### MoE
+- Routing and irregular data movement.
+- Expert GEMM and communication volume.
+- All-to-all, topology, synchronization, and multi-device scaling.
 
-Analysis dimensions:
-- Arithmetic intensity and roofline.
-- Tile shape, data reuse and layout.
-- Compute utilization and instruction issue.
-- Memory traffic, locality and outstanding requests.
-- Pipeline overlap and synchronization.
-- Communication volume, topology and collective latency.
-- Precision, quantization and capacity.
-- Power, energy and cost.
+Across all three, use a compact performance model to reason about compute, memory, movement, synchronization, communication, launch/tail overhead, power, and cost. Explain when a bottleneck moves from one resource to another.
 
-The synthesis should explain why a workload maps differently across architectures, separate algorithmic/compiler/runtime/microarchitectural/system bottlenecks, and state which changes are software choices versus hardware requirements.
-
-## Cross-chapter dependency
+## Cross-chapter causal chain
 
 ```text
-01 System goals
-   ├── 02 Compute
-   ├── 03 Memory
-   ├── 04 Data movement
-   └── 05 Interconnect
-          ↓
-06 ISA and programming model
-          ↓
-07 Compiler / runtime / driver
-          ↓
-08 Workload mapping and co-design
-          ↺ feeds evidence back into 01–07
+Workload pressure
+   ↓
+Compute architecture
+   ↔ Memory architecture
+   ↔ Data movement and coordination
+   ↔ Interconnect and scaling
+   ↓
+Programming model / ISA / compiler / runtime
+   ↓
+Workload mapping and observed performance
+   ↺
+Design and mapping trade-offs
 ```
 
-This is a conceptual dependency graph, not a claim that hardware design happens in a strictly linear order.
+The arrows are deliberately not a one-way pipeline: hardware and software choices constrain one another.
+
+## Depth policy
+
+Use three levels of depth:
+
+- **Core principle:** include in the main text when it explains a recurring design problem across accelerators.
+- **Representative mechanism:** explain one or two important implementations in enough detail to understand their trade-offs.
+- **Microarchitectural detail:** link to a focused reference or appendix unless it changes the general architectural conclusion.
+
+Do not create equal coverage for all vendors when the hardware abstractions are genuinely different. Do not add material merely to make a chapter longer.

@@ -1,113 +1,95 @@
 # AI Accelerator Architecture & Hardware–Software Co-design
 
-> A comparative study of how AI workloads map onto accelerator hardware across NVIDIA GPUs, AMD Instinct, and Google TPUs.
+> A concise, cross-vendor study of how modern AI accelerators turn workloads into efficient computation.
 
-This repository is a **study framework and technical field guide**, not a new GPU simulator, compiler, kernel library, or RTL implementation.
+This project studies NVIDIA GPUs, AMD Instinct accelerators, and Google TPUs through one shared question:
 
-Its central question is:
+> How do compute, memory, data movement, interconnect, and software cooperate to deliver higher system performance under power, area, and cost constraints?
 
-> Given an AI workload and a set of system constraints, why is an accelerator designed this way, how does software express and map work onto it, and where does the observed performance come from?
+This is a study guide and comparative architecture reference. It is not intended to become a new compiler, simulator, kernel library, or RTL implementation.
 
-The goal is to connect architecture, execution, memory, data movement, interconnect, ISA, compiler, runtime, and workload behavior in one coherent model.
+## The central design problem
 
-## Why compare these vendors together?
+An accelerator is not made fast by peak FLOPS alone. Its design must balance:
 
-- **NVIDIA** is a strong reference for programmable GPU execution, high-performance matrix kernels, asynchronous execution, and mature profiling.
-- **AMD** is a strong reference for studying an open compiler/runtime stack and tracing software toward ISA and hardware interfaces.
-- **Google TPU** is a strong reference for domain-specific accelerator design, explicit memory/dataflow models, and compiler–hardware co-design at system scale.
+- **Compute throughput** — how much useful work can execute per unit time.
+- **Memory capacity and bandwidth** — how much working data fits, and how quickly it can be supplied.
+- **Data movement** — how efficiently data moves between memory levels and compute units.
+- **Communication scalability** — how efficiently resources communicate within a die, across chiplets, and across devices.
+- **Power, area, and cost** — the physical constraints that limit every design choice.
 
-They are not three equivalent implementations of the same machine. Comparisons must preserve real differences and explicitly mark details that are not publicly disclosed.
+Software then has to expose, map, schedule, and coordinate work across these resources.
 
-## The common thread
-
-We study one connected system:
+## One connected reasoning loop
 
 ```text
-AI workload
-   ↓
-Compute, memory, data-movement and communication requirements
-   ↓
+AI workload and its bottlenecks
+             ↓
+Compute / memory / movement / communication requirements
+             ↓
 Hardware architecture and system organization
-   ↓
+             ↓
 Programming model and ISA
-   ↓
-Compiler, runtime and driver
-   ↓
-Execution behavior and measured performance
-   ↖___________________________________________|
-                 feedback / co-design
+             ↓
+Compiler / runtime / driver mapping
+             ↓
+Execution behavior and performance evidence
+             ↺
+      revise mapping or design
 ```
 
-The recurring design objectives are not only peak FLOPS. They include latency, throughput, goodput, utilization, capacity, bandwidth, energy, area, cost, programmability, and scale-out efficiency.
+## Six chapters
 
-## Contents
+The material is organized by architectural problem, not by vendor.
 
-The material is organized by **architectural problem**, not by vendor.
-
-| Chapter | Main question |
+| Chapter | Core question |
 |---|---|
-| 01. System and design objectives | What is an accelerator system, and what is it optimizing? |
-| 02. Compute architecture and execution | How are compute resources organized, scheduled, and fed with instructions? |
-| 03. Memory hierarchy and locality | Where does data live, how is it accessed, and how is it reused? |
-| 04. Data movement and asynchronous execution | How does data reach compute units without creating bubbles? |
-| 05. On-chip fabric and multi-chip systems | How do compute, memory, dies, and devices communicate? |
-| 06. ISA and programming model | What capabilities does hardware expose to software? |
-| 07. Compiler, runtime, and driver | How does software map work onto the machine and launch it? |
-| 08. Workloads and hardware–software co-design | Why do different workloads favor different architectural choices? |
+| 01. Compute architecture | How does the machine turn parallel work into sustained compute throughput? |
+| 02. Memory architecture | Where does data live, how is it accessed, and how is it reused? |
+| 03. Data movement and coordination | How does data reach compute units without exposing avoidable bubbles? |
+| 04. Interconnect and scaling | How are compute, memory, dies, and devices connected as the system grows? |
+| 05. Software interface and execution stack | How does software express hardware capabilities and turn programs into device work? |
+| 06. Workload and hardware–software co-design | Why do different workloads favor different architectural choices? |
 
-See [the roadmap](docs/roadmap.md) for chapter boundaries and cross-vendor comparison points.
+See [the study map](docs/00-overview.md), [the roadmap](docs/roadmap.md), and [the common architecture model](docs/architecture-model.md).
 
-## How each topic is studied
+## How the three vendors are used
 
-Each topic follows the same reasoning sequence:
+- **NVIDIA** provides a reference for programmable GPU execution, matrix engines, asynchronous data movement, and performance tooling.
+- **AMD** provides a valuable view into an openly inspectable compiler/runtime stack and the path from software to ISA.
+- **Google TPU** provides a domain-specific accelerator example where compute arrays, explicit memory spaces, data movement, and compiler mapping are designed together.
 
-1. **Workload pressure** — what problem or bottleneck motivates the design?
-2. **Hardware mechanism** — what resources, paths, queues, or synchronization mechanisms exist?
-3. **Software contract** — what can a programmer or compiler observe and control?
-4. **Mapping and execution** — how does work move through the machine?
-5. **Evidence** — what do specifications, papers, source code, disassembly, profilers, or measurements show?
-6. **Trade-offs** — what does the design improve, and what does it cost?
-
-A chapter starts with shared principles, then compares NVIDIA, AMD, and Google where evidence exists. It does not force a one-to-one mapping when the architectures differ.
+They are not equivalent machines. Each chapter starts with the common design problem, then compares the real mechanisms that each vendor exposes. Missing or undisclosed mechanisms are stated explicitly rather than forced into a false one-to-one mapping.
 
 ## Documents and code have different jobs
 
-- **Study documents** explain mechanisms, use architecture/dataflow/timing diagrams, and use pseudocode where it clarifies behavior.
-- **Labs** contain real source code, build/run instructions, measurements, disassembly, and analysis scripts.
-- Not every chapter needs a runnable experiment. Code is added when it can verify a meaningful claim or demonstrate an observable behavior.
-- We reuse mature upstream tools instead of reimplementing them.
+- **Documents** explain design motivation, hardware mechanisms, data paths, diagrams, comparisons, and pseudocode.
+- **Pseudocode** is the default for explaining execution order, ownership, dependencies, and synchronization.
+- **Real code** is kept in `labs/` only when it materially verifies a claim or demonstrates behavior. Not every chapter needs code.
+- **Upstream projects** are references to study and reuse, not systems we need to recreate.
 
-See [the documentation method](docs/authoring-guide.md), [reference projects](docs/reference-projects.md), and [labs](labs/README.md).
+See the [authoring guide](docs/authoring-guide.md), [reference projects](docs/reference-projects.md), and [labs](labs/README.md).
 
 ## Scope and non-goals
 
-In scope:
-- Publicly documented accelerator architecture and microarchitecture.
-- ISA and programming models.
-- Compiler lowering/code generation, runtime, and driver boundaries.
-- Memory systems, data movement, interconnect, and workload mapping.
-- Performance reasoning and evidence-based comparison.
+In scope: public architecture and microarchitecture, memory systems, data movement, interconnect, programming models, ISA, compiler/runtime boundaries, and workload mapping.
 
-Not the primary goal:
-- Recreating proprietary RTL or physical design.
-- Building a replacement for CUDA, ROCm, XLA, CUTLASS, or a cycle-accurate simulator.
-- Collecting specifications without explaining their architectural consequences.
-- Treating unpublished implementation details as facts.
+Not the goal: reverse-engineering every hidden transistor-level detail, writing RTL for commercial chips, reproducing a complete vendor software stack, or collecting every SKU parameter.
 
 ## Evidence discipline
 
-Claims should be distinguished by evidence:
+Important claims should be distinguishable as:
 
-- **SPEC** — vendor specification or official architecture documentation.
+- **SPEC** — official vendor documentation or architecture specification.
 - **PAPER** — peer-reviewed paper or technical report.
 - **SOURCE** — behavior visible in public source code.
-- **MEASURED** — directly measured on identified hardware/software.
-- **MODEL** — simulated or analytically estimated result.
+- **MEASURED** — directly measured on identified hardware and software.
+- **MODEL** — simulated or analytically estimated.
 - **INFERRED** — reasoned interpretation, not directly disclosed.
-- **NOT DISCLOSED** — public sources do not establish the detail.
+- **NOT DISCLOSED** — public evidence does not establish the detail.
 
-A simulated result is not a silicon measurement. A logical diagram is not a floorplan. An ISA instruction does not reveal every internal pipeline detail.
+A simulation is not a silicon measurement. A logical diagram is not a floorplan. A programming abstraction is not automatically a physical structure.
 
 ## Status
 
-This is the initial project structure. The first work item is to consolidate the existing Google TPU and NVIDIA notes into this common architecture-first outline, then add AMD coverage without creating three disconnected vendor encyclopedias.
+The initial repository structure is in place. The study is being condensed into six connected chapters. Chapter 01 is the first full chapter; the remaining chapters will be developed in sequence.
