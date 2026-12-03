@@ -23,10 +23,6 @@ AI workload 不是单一类型的计算。不同算子对计算资源的需求�
 
 这三类是按照工作形态划分的概念，不代表每颗芯片都存在三个完全独立的物理单元。
 
-![Scalar、Vector 与 Matrix 三种计算形态](../diagrams/compute/01-compute-forms.svg)
-
-<small>图 1-1：三类计算形态的概念划分。它们不代表每颗芯片都存在三个完全独立的物理单元。</small>
-
 ### Scalar：处理控制和单值操作
 
 典型工作包括 Loop Condition、Branch、Pointer Arithmetic、Address Calculation，以及一些每个执行组共享的控制操作。
@@ -64,7 +60,7 @@ SIMD、SIMT、Wavefront 和 Systolic Array 经常一起出现，但它们不是�
 
 ![NVIDIA Warp、AMD Wavefront 与 Google TPU MXU 的执行组织对比](../diagrams/compute/02-execution-organizations.svg)
 
-<small>图 1-2：三种架构的代表性组织方式。Warp/Wavefront 是执行组，MXU 是矩阵计算单元；这不是同一层级的对象对照。</small>
+<small>图 1-2：作者整理的跨厂商概念对照图。由于没有一张原厂图能在同一视角下表达三者，这里重新组织了信息；它不是任何一家的物理框图。Warp/Wavefront 是执行组，MXU 是矩阵计算单元，三者不属于同一层级。</small>
 
 ### 3.1 NVIDIA：SIMT 与 Warp
 
@@ -107,9 +103,9 @@ MXU 阵列规模随 TPU 代际变化，因此不应把某一代的阵列尺寸�
 
 在 Systolic Array 中，数据沿着阵列的规则路径流动，Processing Element 在接收输入的同时执行乘加，并将部分结果传递给后续计算单元。
 
-![Systolic Array 中 A、B 操作数流动与 PE 累加](../diagrams/compute/03-systolic-array-dataflow.svg)
+![Google TPU systolic array 中输入与权重矩阵的数据流动画](https://storage.googleapis.com/gweb-cloudblog-publish/original_images/Systolic_Array_for_Neural_Network_2g8b7.GIF)
 
-<small>图 1-3：通用 Systolic Array 数据流示意，不代表某一代 TPU 的精确物理布局或周期级时序。</small>
+<small>图 1-3：Google Cloud 对第一代 TPU systolic array 的原始动画，展示输入矩阵和权重矩阵如何在阵列中流动。该图发表于 2017 年，用于解释 systolic dataflow 概念；它不是当前 TPU 代际的物理布局图。来源：[An in-depth look at Google’s first TPU](https://cloud.google.com/blog/products/ai-machine-learning/an-in-depth-look-at-googles-first-tensor-processing-unit-tpu)，Figure: “Multiplying an input matrix by a weight matrix with a systolic array”。</small>
 
 这类组织的关键是让数据在阵列内部被重复使用，减少反复从外部存储读取操作数的需求。代价是计算形状、数据到达顺序和阵列利用率需要被仔细管理；阵列启动、稳态和排空阶段也会影响小任务的效率。
 
