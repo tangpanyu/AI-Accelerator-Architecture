@@ -1,148 +1,222 @@
-# 01. Compute Architecture
+# 01. Compute Architecture — 计算架构
 
-> Central question: how does an accelerator turn parallel work into sustained useful compute throughput?
+> **核心问题：** 加速器如何把并行工作持续转化为有效计算吞吐？
 
-## 1. Start from the workload
+本章不以记忆某颗芯片有多少个 Core 为目标，而是理解计算架构背后的设计选择：哪些工作适合专用硬件、并行任务如何组织和调度、延迟如何隐藏，以及为什么一个很强的矩阵计算单元仍然需要复杂的操作数供给路径。
 
-An AI workload contains different kinds of operations. GEMM is dominated by regular matrix multiplication. Attention combines matrix multiplication with reductions, normalization, and data-dependent memory access. MoE adds routing and irregular communication.
+## 1. 从 Workload 出发，而不是从芯片框图出发
 
-A single general-purpose execution pipeline is not equally efficient for every operation. Accelerator design therefore begins by deciding which forms of parallel work deserve dedicated hardware and which should remain programmable.
+AI workload 不是单一类型的计算。不同算子对计算资源的需求并不相同。
 
-## 2. Three broad forms of computation
-
-### Scalar execution
-
-Scalar units handle control, address calculations, loop conditions, pointer arithmetic, and other operations that are not naturally expressed as wide data-parallel work.
-
-### Vector execution
-
-Vector/SIMD execution applies an operation across multiple data elements. It is useful for elementwise operations, reductions, conversions, and address/data manipulation.
-
-### Matrix execution
-
-Matrix engines perform structured multiply-accumulate operations at much higher throughput and energy efficiency than building the same work from ordinary scalar/vector instructions.
-
-These are conceptual categories, not three mutually exclusive physical blocks in every chip.
-
-## 3. Different ways to expose parallel work
-
-| Model | Basic idea | Architectural consequence |
+| Workload | 主要计算 | 其他重要工作 |
 |---|---|---|
-| SIMD | One instruction operates across multiple lanes | Data elements share an instruction and execution control |
-| SIMT | Many threads execute a common instruction stream, with masks for divergence | Programmer sees threads; hardware groups and schedules them |
-| Wavefront execution | A group of work-items is issued together on vector resources | Register use and wave scheduling affect latency hiding |
-| Systolic array | Data moves through a regular array of processing elements | High matrix throughput depends on feeding the array and matching tile shape |
+| GEMM / FFN | Matrix Multiply-Accumulate | 地址计算、量化/反量化、Activation、Reduction |
+| Attention | Matrix Operations | Softmax、Reduction、Masking、KV Cache 访问 |
+| MoE | Expert GEMM | Routing、Gather/Scatter、Dispatch、Communication |
+| Embedding | 不规则 Lookup / Aggregation | Index 计算、Memory Access、Reduction |
 
-Do not treat these models as simple synonyms. They describe different programming and execution abstractions.
+如果芯片只追求矩阵计算峰值，遇到不规则访存、控制流、归约或通信占主导的 workload 时，实际效率仍可能很低。
 
-## 4. NVIDIA, AMD, and Google: compare the execution contract
+因此，计算架构首先要回答：**哪些计算应该交给通用执行资源，哪些计算值得做成专用硬件？**
 
-### NVIDIA
+## 2. 三类计算：Scalar、Vector、Matrix
 
-A CUDA thread is the programming abstraction. Threads are grouped into warps, and warps are scheduled on an SM. The SM contains multiple execution pipelines, including scalar/vector arithmetic resources and Tensor Cores. A warp's eligibility depends on dependencies, barriers, and available execution resources.
+这三类是按照工作形态划分的概念，不代表每颗芯片都存在三个完全独立的物理单元。
 
-The important design question is not merely how many CUDA cores or Tensor Cores exist. It is how warps are selected, how operands reach the pipelines, and how latency is hidden by instruction-level and thread-level parallelism.
+### Scalar：处理控制和单值操作
 
-### AMD
+典型工作包括 Loop Condition、Branch、Pointer Arithmetic、Address Calculation，以及一些每个执行组共享的控制操作。
 
-HIP exposes a thread-oriented programming model, while the hardware executes groups of work-items as wavefronts on Compute Units. The CU contains vector/scalar execution resources and matrix instructions such as MFMA or WMMA, depending on architecture generation.
+### Vector：对多个数据元素执行相同操作
 
-The important design question is how wavefront scheduling, VGPR/SGPR allocation, LDS usage, and matrix instruction operand layouts constrain the amount of useful work in flight.
+Vector 运算适合 Elementwise、Conversion、Comparison，以及部分 Reduction。SIMD（Single Instruction, Multiple Data）是表达这类并行操作的一种典型方式：一条向量指令作用于多个 Lane。
 
-### Google TPU
+### Matrix：执行结构化的乘加运算
 
-TPU's TensorCore is a larger compute subsystem, not a direct synonym for NVIDIA's Tensor Core. Public Pallas/JAX descriptions expose a model involving MXU matrix computation, VPU vector work, Scalar Unit control, and explicit memory spaces such as VMEM/SMEM.
+Matrix Engine 面向规则的矩阵乘加（Multiply-Accumulate）工作。它可以在较少的指令控制开销下，提供很高的计算吞吐和能效。
 
-The important design question is how the compiler and programming model organize work for a specialized matrix engine and coordinate it with vector/scalar work and data movement. Details vary by TPU generation.
-
-## 5. The common bottleneck: keeping execution resources busy
-
-Peak compute throughput is useful only if the machine can continuously supply independent work and operands.
-
-```text
-work becomes ready
-       ↓
-dependencies and synchronization are satisfied
-       ↓
-scheduler selects eligible work
-       ↓
-operands reach the execution pipeline
-       ↓
-operation executes and produces a result
-       ↓
-result becomes available to dependent work
+```mermaid
+flowchart TB
+    W[AI Workload] --> S[Scalar work<br/>control / address / branch]
+    W --> V[Vector work<br/>elementwise / convert / reduce]
+    W --> M[Matrix work<br/>tile-based multiply-accumulate]
+    S --> G[General execution resources]
+    V --> G
+    M --> X[Specialized matrix engine]
 ```
 
-A stall is not automatically wasted performance. If other eligible work can issue, the machine may hide the wait. Conversely, high nominal occupancy does not guarantee that the relevant execution pipeline receives enough independent instructions.
+这不是说 Scalar、Vector、Matrix 在物理上一定分离。它强调的是 workload 的不同计算形态，以及硬件是否为某种形态提供专门的数据通路。
 
-Useful questions:
-- Is the bottleneck instruction issue, execution throughput, operand delivery, or dependency latency?
-- Is there enough independent work within one thread/wave, or must latency be hidden across multiple warps/waves?
-- Does register pressure reduce the number of resident work groups?
-- Does the matrix engine have enough work and enough operands to stay busy?
+## 3. 并行计算的几种组织方式
 
-## 6. Matrix engines change the shape of the problem
+SIMD、SIMT、Wavefront 和 Systolic Array 经常一起出现，但它们不是同义词。它们描述的是不同层次的执行或编程抽象。
 
-A matrix engine increases arithmetic throughput, but it also increases the rate at which operands must be delivered and results must be accumulated.
+| 模型 | 基本思想 | 主要特征 |
+|---|---|---|
+| SIMD | 一条指令作用于多个数据 Lane | 向量宽度和 Lane 组织通常由架构/编译器显式处理 |
+| SIMT | 程序员写 Thread，硬件把 Thread 组织成执行组 | 以 Thread 为编程抽象，同时需要考虑组内分支和执行效率 |
+| Wavefront | 一组 Work-item 在向量执行资源上协同执行 | Lane Mask、Scalar/Vector 指令和寄存器分配共同影响执行 |
+| Systolic Array | 数据在规则的 Processing Element 阵列中流动 | 通过阵列内的数据复用完成高吞吐矩阵计算 |
 
-This creates a coupled design problem:
+### 3.1 NVIDIA：SIMT 与 Warp
 
-- The compute array determines preferred matrix shapes and data types.
-- Register files and local SRAM determine how operands and accumulators are staged.
-- Data movement engines and pipelines determine whether the array is fed continuously.
-- The compiler determines how logical tiles map to the hardware's execution and storage constraints.
+CUDA 的编程抽象是 Thread。Thread 被组织成 Thread Block，Thread Block 再被调度到 SM（Streaming Multiprocessor）上执行。
 
-Therefore, a matrix engine cannot be understood from its peak FLOPS alone. Its operand path and surrounding memory system are part of the compute architecture.
+在 CUDA 编程模型中，32 个 Thread 组成一个 Warp。Warp 是重要的执行和调度粒度：Warp Scheduler 从可执行的 Warp 中选择工作，并向 SM 内相应的执行资源发射指令。
 
-## 7. Pseudocode: the conceptual execution loop
+需要区分两件事：
+
+- **Programming Model：** CUDA 向程序员描述 Thread、Warp、Thread Block 的组织关系。
+- **Physical Implementation：** SM 内部的 Scheduler、Pipeline、Register File 和 Functional Unit 如何实现，会随 GPU 架构代际变化。
+
+因此，Warp 是理解 NVIDIA GPU 执行模型的关键，但不能仅凭 CUDA 编程模型推断某一代 SM 的完整内部调度电路。
+
+### 3.2 AMD：Wavefront、SALU 与 VALU
+
+以 CDNA4 ISA 为例，一个 Wavefront 由 64 个 Work-item 组成。
+
+- **SALU（Scalar ALU）：** 处理每个 Wavefront 共享的 Scalar 值，并承担控制流相关工作。
+- **VALU（Vector ALU）：** 对各个 Work-item 对应的 Vector 值执行运算。
+- **EXEC Mask：** 每个 Bit 对应一个 Work-item，用于控制当前 Vector 指令中哪些 Work-item 处于 Active 状态。
+
+可以把它理解为：同一个 Wavefront 中，Scalar 操作处理组级控制和共享值，Vector 操作处理每个 Work-item 自己的数据。遇到分支时，EXEC Mask 控制哪些 Lane 参与后续 Vector 操作。
+
+注意，64 是这里明确限定的 **CDNA4** 组织参数，不应不加区分地套用到所有 AMD GPU 或其他架构代际。
+
+### 3.3 Google TPU：Systolic Array 与 TensorCore
+
+Google TPU 的 TensorCore 是一个计算子系统，不是 NVIDIA Tensor Core 的另一种叫法。
+
+根据 Google 公开的 TPU 架构文档，一个 TPU Chip 包含一个或多个 TensorCore；每个 TensorCore 包含一个或多个 MXU（Matrix Multiply Unit）、Vector Unit 和 Scalar Unit。
+
+- **MXU：** 负责主要的矩阵乘加计算，采用 Systolic Array 组织。
+- **Vector Unit：** 负责 Activation、Softmax 等通用向量计算。
+- **Scalar Unit：** 负责控制流、地址计算和其他管理工作。
+
+MXU 阵列规模随 TPU 代际变化，因此不应把某一代的阵列尺寸当成所有 TPU 的固定属性。
+
+### 3.4 Systolic Array 为什么不同？
+
+在 Systolic Array 中，数据沿着阵列的规则路径流动，Processing Element 在接收输入的同时执行乘加，并将部分结果传递给后续计算单元。
 
 ```text
-for each work tile:
-    make input operands available
-    wait until required dependencies are satisfied
-    issue matrix / vector / scalar operations
-    track completion of asynchronous operations
-    make results available to the next stage
+       B values flow down
+          ↓   ↓   ↓
+       +----+----+----+
+A ---> | PE | PE | PE |
+       +----+----+----+
+A ---> | PE | PE | PE |
+       +----+----+----+
+A ---> | PE | PE | PE |
+       +----+----+----+
+          ↓   ↓   ↓
+       partial sums / outputs
 ```
 
-This is explanatory pseudocode, not a literal implementation of any vendor's scheduler.
+这类组织的关键是让数据在阵列内部被重复使用，减少反复从外部存储读取操作数的需求。代价是计算形状、数据到达顺序和阵列利用率需要被仔细管理；阵列启动、稳态和排空阶段也会影响小任务的效率。
 
-## 8. Cross-vendor comparison
+## 4. 三家架构的共同问题与不同答案
 
-| Question | NVIDIA | AMD | Google TPU |
+三家都要处理通用计算、矩阵计算和控制工作，但它们选择的执行组织并不相同。
+
+| 对比维度 | NVIDIA GPU | AMD CDNA4 | Google TPU |
 |---|---|---|---|
-| Main execution grouping | Warp | Wavefront | Compiler/programming-model-defined work mapped to TPU engines |
-| General compute organization | SM pipelines | CU vector/scalar resources | TensorCore subsystem with MXU/VPU/Scalar |
-| Matrix execution | Tensor Core instructions | MFMA/WMMA family | MXU systolic execution |
-| Main scheduling concern | Warp eligibility, dependencies, issue | Wave scheduling, dependencies, resource allocation | Compiler-managed mapping and coordination of specialized engines |
-| Key coupling | Warp scheduling ↔ registers ↔ operand delivery | Wave scheduling ↔ VGPR/LDS ↔ matrix operands | MXU ↔ VMEM/data movement ↔ compiler layout/pipeline |
+| 主要组织单元 | SM | CU（Compute Unit） | TPU TensorCore 子系统 |
+| 典型并行组织 | Thread / Warp | Work-item / Wavefront | 编译器映射的计算块与专用执行单元 |
+| 通用计算 | SM 内多种执行 Pipeline | SALU / VALU 等 | Vector Unit / Scalar Unit |
+| 矩阵计算 | Tensor Core | MFMA 等 Matrix Instructions | MXU Systolic Array |
+| 关键软件映射问题 | Warp、Register、Operand Feeding | Wavefront、VGPR/SGPR、LDS、Matrix Fragment | MXU 数据流、Memory Space、Compiler Mapping |
 
-The table is a starting map. Exact behavior depends on architecture generation; it is not a claim that the scheduling mechanisms are equivalent.
+表格只用于建立比较坐标，不代表这些单元可以一一对应。特别是 TPU TensorCore 是比 NVIDIA Tensor Core 更大的系统级计算子系统。
 
-## 9. Design trade-offs
+## 5. 为什么有计算单元还不够？
 
-- More specialized matrix hardware can increase throughput and energy efficiency, but reduces flexibility and raises operand-layout and data-supply requirements.
-- More programmable execution resources support diverse operations, but may need more scheduling, register, and instruction overhead for dense matrix workloads.
-- More resident warps/waves can hide latency, but register and local-memory capacity limit concurrency.
-- Larger matrix tiles can improve reuse, but increase storage demand and may reduce the number of concurrent work groups.
+计算单元只有在拿到足够的独立工作和操作数时，才能接近其峰值吞吐。
 
-## 10. Scope boundary
+一个抽象的执行过程可以表示为：
 
-This chapter establishes the compute execution model. It does not attempt to catalogue every instruction latency, reconstruct every hidden scheduler state machine, or enumerate all SKU-specific execution-unit counts. Those details belong in focused architecture references when they are needed to explain a particular design choice.
+```text
+Work becomes ready
+        ↓
+Dependencies / synchronization are satisfied
+        ↓
+Scheduler selects eligible work
+        ↓
+Operands are delivered to execution resources
+        ↓
+Instruction executes
+        ↓
+Result becomes available to dependent work
+```
 
-## Further reading
+当某个 Warp 或 Wavefront 因数据依赖而等待时，如果硬件还有其他可执行的工作，就可能切换到其他工作继续发射指令，从而隐藏部分延迟。这就是 Thread-Level Parallelism（TLP）对 GPU 吞吐的重要性。
 
-- NVIDIA CUDA Programming Guide: https://docs.nvidia.com/cuda/cuda-c-programming-guide/
-- NVIDIA PTX ISA: https://docs.nvidia.com/cuda/parallel-thread-execution/
-- AMD LLVM AMDGPU Usage: https://llvm.org/docs/AMDGPUUsage.html
-- AMD ROCm documentation: https://rocm.docs.amd.com/
-- JAX Scaling Book — TPUs: https://jax-ml.github.io/scaling-book/tpus/
-- Google TPU v4 paper: https://arxiv.org/abs/2304.01433
+另一方面，一个 Thread 或 Warp 内部也可能存在多个互相独立的指令，可以通过 Instruction-Level Parallelism（ILP）让不同操作重叠执行。
 
-## Self-check
+这里有三个容易混淆的概念：
 
-1. Why is a matrix engine not sufficient to guarantee high GEMM throughput?
-2. What is the difference between a programming abstraction such as a CUDA thread and a hardware scheduling group such as a warp?
-3. Why can high occupancy coexist with poor execution-pipeline utilization?
-4. Why should TPU TensorCore not be equated with an NVIDIA Tensor Core?
-5. Which parts of the matrix-engine performance problem belong to compute, memory, data movement, and compiler mapping?
+- **Occupancy：** 描述相对于硬件上限，当前驻留了多少 Warp/Wavefront。它反映并发容量，不直接等于执行单元利用率。
+- **TLP：** 同时保有多个可供调度的执行组，用其他工作隐藏某个执行组的等待。
+- **ILP：** 在一个执行流中寻找相互独立的指令，减少数据依赖造成的空闲。
+
+高 Occupancy 不保证高利用率；低 Occupancy 也不一定意味着性能差。关键是当前瓶颈是否有足够的独立工作可以覆盖。
+
+## 6. Matrix Engine 会把问题推向数据供给
+
+Matrix Engine 提高了单位时间内的计算需求：它越快，就越需要持续获得正确布局的 A/B 操作数，并及时写回或累加结果。
+
+因此，矩阵计算的性能不是一个孤立的 Compute 问题，而是下面这条链路共同决定的：
+
+```mermaid
+flowchart LR
+    W[Logical matrix tile] --> C[Compiler mapping]
+    C --> S[Operand staging]
+    S --> F[Operand delivery / layout]
+    F --> M[Matrix engine]
+    M --> A[Accumulator / result]
+```
+
+这条链路中任何一处跟不上，都可能让矩阵计算单元等待：
+
+- Tile 太小，可能无法充分利用矩阵计算单元。
+- Operand Layout 不合适，可能增加数据重排或搬运成本。
+- Register / SRAM 容量不足，可能限制 Tile 大小或 Pipeline 深度。
+- 数据搬运无法与计算重叠，可能让计算单元出现空泡。
+- Compiler 没有生成合适的 Matrix Instruction，硬件能力就无法被利用。
+
+这也是为什么不同厂商的 Matrix Engine 必须结合各自的存储、搬运和编译器模型一起理解。
+
+## 7. 设计取舍：通用性、专用化与利用率
+
+计算架构的选择不是单纯追求更多计算单元，而是在多个目标之间权衡：
+
+- **Specialization vs Flexibility：** 专用矩阵单元可以提高特定计算的吞吐和能效，但适用范围更窄，也对数据布局和供给方式提出更强约束。
+- **Parallelism vs Resource Cost：** 更多驻留 Warp/Wavefront 有助于隐藏延迟，但 Register File、Local Memory 等资源有限。
+- **Array Size vs Utilization：** 更大的矩阵阵列能提高峰值吞吐，但小规模或形状不匹配的任务可能无法充分填满阵列。
+- **Hardware Scheduling vs Compiler Responsibility：** 硬件和编译器可以在不同程度上承担调度与映射复杂度；这会影响硬件复杂性、软件可控性和可移植性。
+
+### 本章小结
+
+计算架构要解决的不是简单的“有多少个计算单元”，而是：
+
+1. Workload 中有哪些不同形态的计算？
+2. 硬件如何组织并调度这些并行工作？
+3. 如何利用 TLP 和 ILP 隐藏依赖与执行延迟？
+4. 如何持续向 Matrix Engine 提供正确的操作数？
+5. 专用化带来的吞吐收益，是否值得它在灵活性和资源上的代价？
+
+下一章转向 Memory Architecture：计算单元需要的数据从哪里来，为什么存储层级会成为决定有效吞吐的关键。
+
+## 参考资料
+
+- [NVIDIA CUDA Programming Guide — Programming Model](https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/programming-model.html)：SM、Thread Block、Warp、SIMT 与 Tile Programming。
+- [AMD CDNA4 Instruction Set Architecture](https://www.amd.com/content/dam/amd/en/documents/instinct-tech-docs/instruction-set-architectures/amd-instinct-cdna4-instruction-set-architecture.pdf)：Wavefront、SALU、VALU、EXEC Mask 等定义。本文中的 64 Work-item 结论限定于 CDNA4。
+- [Google Cloud TPU Architecture](https://docs.cloud.google.com/tpu/docs/system-architecture-tpu-vm)：TensorCore、MXU、Vector Unit、Scalar Unit 及 TPU 系统组织。
+
+## 自测问题
+
+1. 为什么 Matrix Engine 的峰值 FLOPS 不等于 GEMM 的实际吞吐？
+2. SIMD 和 SIMT 的主要区别是什么？
+3. 为什么不能把 NVIDIA Warp、AMD Wavefront 和 TPU MXU 当成同一层次的概念？
+4. Occupancy、TLP 和 ILP 分别描述什么？
+5. 为什么 Matrix Engine 的设计必须和 Operand Feeding、存储及 Compiler Mapping 一起考虑？

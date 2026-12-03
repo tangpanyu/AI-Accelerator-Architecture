@@ -10,13 +10,7 @@ This is a study guide and comparative architecture reference. It is not intended
 
 ## The central design problem
 
-An accelerator is not made fast by peak FLOPS alone. Its design must balance:
-
-- **Compute throughput** — how much useful work can execute per unit time.
-- **Memory capacity and bandwidth** — how much working data fits, and how quickly it can be supplied.
-- **Data movement** — how efficiently data moves between memory levels and compute units.
-- **Communication scalability** — how efficiently resources communicate within a die, across chiplets, and across devices.
-- **Power, area, and cost** — the physical constraints that limit every design choice.
+An accelerator is not made fast by peak FLOPS alone. Its design must balance compute throughput, memory capacity and bandwidth, data movement, communication scalability, power, area, cost, and programmability.
 
 Software then has to expose, map, schedule, and coordinate work across these resources.
 
@@ -61,6 +55,15 @@ See [the study map](docs/00-overview.md), [the roadmap](docs/roadmap.md), and [t
 
 They are not equivalent machines. Each chapter starts with the common design problem, then compares the real mechanisms that each vendor exposes. Missing or undisclosed mechanisms are stated explicitly rather than forced into a false one-to-one mapping.
 
+## Language and writing method
+
+- The **technical argument is first organized in English**: central question, claims, causal chain, terminology, comparison boundaries, and evidence requirements.
+- The **main teaching text is written in Chinese**, with canonical English technical terms retained. It is explanatory writing, not a literal translation.
+- Short English technical briefs live in `docs/technical-briefs/`. They preserve the argument structure and make it easier to cross-check technical meaning.
+- Official specifications, papers, and source links remain in their original language.
+
+This workflow is intended to preserve technical precision without making the main material unnecessarily difficult to read.
+
 ## Documents and code have different jobs
 
 - **Documents** explain design motivation, hardware mechanisms, data paths, diagrams, comparisons, and pseudocode.
@@ -78,18 +81,10 @@ Not the goal: reverse-engineering every hidden transistor-level detail, writing 
 
 ## Evidence discipline
 
-Important claims should be distinguishable as:
-
-- **SPEC** — official vendor documentation or architecture specification.
-- **PAPER** — peer-reviewed paper or technical report.
-- **SOURCE** — behavior visible in public source code.
-- **MEASURED** — directly measured on identified hardware and software.
-- **MODEL** — simulated or analytically estimated.
-- **INFERRED** — reasoned interpretation, not directly disclosed.
-- **NOT DISCLOSED** — public evidence does not establish the detail.
+Important claims should be distinguishable as SPEC (official specification), PAPER (research paper), SOURCE (public source), MEASURED (real hardware measurement), MODEL (simulation or analytical estimate), INFERRED (reasoned interpretation), or NOT DISCLOSED (not established by public evidence).
 
 A simulation is not a silicon measurement. A logical diagram is not a floorplan. A programming abstraction is not automatically a physical structure.
 
 ## Status
 
-The initial repository structure is in place. The study is being condensed into six connected chapters. Chapter 01 is the first full chapter; the remaining chapters will be developed in sequence.
+The six-chapter structure is established. Chapter 01 is being written using an English technical argument map and a Chinese teaching text.

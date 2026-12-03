@@ -4,6 +4,17 @@
 
 Write a compact teaching text that explains why an accelerator is designed in a particular way and how software uses that design. Do not turn the repository into a vendor glossary, parameter catalogue, or collection of copied specifications.
 
+## Language workflow
+
+Use a two-layer writing process:
+
+1. **English technical argument map:** define the central question, claims, causal chain, canonical terminology, comparison boundaries, and evidence needed. This is the source of the technical structure, not a second full textbook.
+2. **Chinese teaching text:** explain the same argument naturally and completely for the reader. Preserve English technical terms where they are the canonical names. Do not translate sentence-by-sentence.
+
+Before publishing, cross-check the Chinese text against the English argument map. Every important claim, qualifier, causal link, and limitation in the map must remain present in the teaching text.
+
+English briefs should stay short. Their job is to preserve the logic and prevent semantic drift, not to double the reading workload.
+
 ## Default structure for a topic
 
 Use only the sections needed to answer the topic's central question:
@@ -41,16 +52,6 @@ Every diagram should identify its scope and architecture generation, distinguish
 ## Pseudocode and real code
 
 Pseudocode is the default in explanatory documents. It should expose ordering, dependencies, ownership, and synchronization without pretending to compile.
-
-Example:
-
-```text
-for each tile:
-    start_async_copy(next_tile, staging_buffer[next])
-    wait_until(current_tile_is_ready)
-    compute(current_tile)
-    signal_buffer_reusable(current)
-```
 
 Real code is optional and belongs in `labs/` only when it verifies a meaningful claim or demonstrates an observable behavior. Not every chapter or topic needs code. Link to mature upstream examples rather than duplicating them.
 
