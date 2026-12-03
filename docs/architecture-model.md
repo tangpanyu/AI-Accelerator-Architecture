@@ -1,97 +1,95 @@
 # Common Accelerator Architecture Model
 
-This is the shared vocabulary used across the study. It is a reasoning framework, not a claim that all vendors implement the same structures.
+This model is the shared vocabulary for the study. It describes recurring design pressures, not a claim that all vendors implement the same structures.
 
-## 1. Start from a workload
+## 1. Begin with the workload
 
-A workload is more than an operation count. Describe operation type, tensor shapes, precision, sparsity, access pattern, reuse, working-set size, parallelism, and performance target.
+Describe a workload by operation mix, tensor shapes, precision, sparsity, access patterns, working-set size, data reuse, parallelism, and target metric.
 
-Examples:
-- GEMM: regular matrix reuse and high arithmetic intensity.
-- Attention: matrix operations plus reductions, softmax, and KV-cache traffic.
-- MoE: routing, irregular movement, expert GEMMs, and communication.
-- Embedding: indirect memory access and irregular aggregation.
+Three anchor workloads recur throughout the study:
+- **GEMM/FFN:** regular matrix reuse and high compute demand.
+- **Attention:** matrix work mixed with reductions, elementwise operations, and KV-cache traffic.
+- **MoE:** routing, irregular movement, expert GEMMs, and communication.
 
-## 2. Four architectural planes
+## 2. Four interacting architectural concerns
 
-### Compute plane
-- Scalar/vector/matrix engines.
-- Execution lanes, warps/waves, systolic arrays.
-- Scheduling, issue, dependency tracking, and accumulators.
+### Compute
+How much work can execute, in what form, and with what scheduling model?
+- Scalar, vector, and matrix engines.
+- Lanes, warps/waves, systolic arrays, schedulers, and accumulators.
+- Issue throughput, dependencies, ILP/TLP, and latency hiding.
 
-### Storage plane
-- Registers and local SRAM.
-- Caches and shared/local scratchpads.
-- Memory controllers and external memory.
-- Capacity, latency, bandwidth, locality, and conflicts.
+### Storage
+Where does working data reside, and what are the capacity, latency, bandwidth, and locality costs?
+- Registers, local SRAM, caches, memory controllers, and external memory.
+- Software-managed scratchpad vs hardware-managed cache.
+- Address mapping, banking, partitioning, and reuse.
 
-### Movement plane
-- Load/store pipelines, DMA/copy engines, descriptors.
-- Barriers, fences, queues, producer/consumer coordination.
-- On-chip fabric and die-to-die paths.
+### Movement and communication
+How does data move between storage levels, compute units, dies, and devices?
+- Load/store pipelines, DMA/copy engines, descriptors, and queues.
+- Barriers, fences, completion, and producer/consumer coordination.
+- On-chip fabric, die-to-die links, and scale-up/scale-out networks.
 
-### Control and software plane
-- ISA and programming model.
-- Compiler, code generator, runtime, driver.
-- Work submission, memory mapping, synchronization, observability.
+### Software control
+How does software express and schedule work on these resources?
+- Programming model and ISA.
+- Compiler mapping, code generation, and scheduling.
+- Runtime, driver, dispatch, memory management, and synchronization.
 
-The four planes interact. They are not necessarily four physically separate blocks.
+These concerns overlap. A hardware block can serve more than one concern, and a software abstraction does not necessarily correspond to one physical block.
 
-## 3. The system hierarchy
+## 3. System hierarchy
 
 ```text
-transistor / circuit
-    ↓
-execution or memory unit
-    ↓
-compute cluster / slice / partition
-    ↓
+execution / memory unit
+        ↓
+compute cluster / cache slice / partition
+        ↓
 die or chiplet
-    ↓
+        ↓
 package / accelerator
-    ↓
+        ↓
 board / host / node
-    ↓
+        ↓
 scale-up domain
-    ↓
+        ↓
 cluster / pod / scale-out system
 ```
 
-The exact names and boundaries differ by vendor. Always state the product generation and level being discussed.
+Names and boundaries differ by vendor. Always state the architecture generation and the level being discussed.
 
-## 4. Performance is constrained by multiple resources
+## 4. The recurring design trade-off
 
-A first-order bound for a compute workload is:
+Accelerator design is not simply maximizing FLOPS. It balances compute throughput, effective memory capacity and bandwidth, data movement and communication cost, latency and utilization, power, area, cost, programmability, and implementation complexity.
 
-```text
-attainable performance <= min(
-    compute throughput,
-    data-delivery limit,
-    communication limit,
-    dependency / synchronization limit
-)
-```
-
-This is a reasoning aid, not a universal timing equation. Real execution may overlap resources, and the bottleneck can move as the workload or mapping changes.
-
-Ask whether compute is occupied, enough independent work exists to hide latency, data is reused at the right level, requests are balanced across partitions, copy/compute stages overlap, synchronization exposes latency, topology matches parallel decomposition, and compiler output matches the intended operations.
-
-## 5. Co-design loop
+A useful first-order mental model is:
 
 ```text
-workload characterization
-       ↓
-architectural requirements
-       ↓
-hardware resources and interfaces
-       ↓
-programming model / ISA
-       ↓
-compiler and runtime mapping
-       ↓
-measured or modeled behavior
-       ↓
-revise workload mapping, compiler, or architecture
+Useful system performance is constrained by the slowest
+or most heavily contended resource that the workload cannot hide:
+
+compute | storage | movement | synchronization | communication
 ```
 
-The loop is the central theme of this repository. It prevents the study from becoming a disconnected list of hardware blocks or software APIs.
+This is a reasoning aid, not a universal timing equation. Resources can overlap, and bottlenecks move as workload shape and mapping change.
+
+## 5. The co-design loop
+
+```text
+characterize workload
+        ↓
+identify resource pressure
+        ↓
+choose hardware organization and interfaces
+        ↓
+define programming model / ISA
+        ↓
+map with compiler and runtime
+        ↓
+evaluate execution and performance
+        ↓
+revise hardware assumptions or software mapping
+```
+
+This loop is the central theme: architecture, compiler, runtime, and workload mapping are mutually constraining decisions.
